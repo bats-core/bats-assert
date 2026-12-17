@@ -26,7 +26,9 @@ The most recent invocation of Bats' `run` function is used for testing assertion
 
 This project requires [`bats-support`][bats-support] for output formatting.
 The JSON assertions additionally require [`jq`](https://jqlang.org/) on `PATH`.
-Loading the library and using other assertions do not require jq.
+Loading the library does not require jq.
+YAML and TOML assertions require an explicitly declared [mikefarah yq](https://github.com/mikefarah/yq) or [kislyuk yq](https://github.com/kislyuk/yq) installation on `PATH`.
+The kislyuk implementation also requires jq, and uses `tomlq` for TOML.
 
 Read the [shared documentation][bats-docs] to learn how to install and load both libraries.
 
@@ -45,6 +47,10 @@ This project provides the following functions:
  - [assert_stderr_line](#assert_stderr_line) / [refute_stderr_line](#refute_stderr_line) Assert a specific line of stderr does (or does not) contain given content.
  - [assert_json](#assert_json) / [refute_json](#refute_json) Assert JSON matches every (or none of the) given jq expressions.
  - [assert_json_output](#assert_json_output) / [refute_json_output](#refute_json_output) Apply JSON assertions to captured output.
+ - [assert_yaml](#assert_yaml--refute_yaml) / [refute_yaml](#assert_yaml--refute_yaml) Assert YAML matches every (or none of the) given expressions.
+ - [assert_toml](#assert_toml--refute_toml) / [refute_toml](#assert_toml--refute_toml) Apply expressions to TOML.
+ - [assert_yaml_output](#assert_yaml_output--refute_yaml_output) / [refute_yaml_output](#assert_yaml_output--refute_yaml_output) Apply YAML assertions to captured output.
+ - [assert_toml_output](#assert_toml_output--refute_toml_output) / [refute_toml_output](#assert_toml_output--refute_toml_output) Apply TOML assertions to captured output.
 
 These commands are described in more detail below.
 
@@ -1111,6 +1117,91 @@ The syntax is `refute_json_output [--slurp] <expression> [<expression> ...]`.
 ```
 
 Both output forms accept `--slurp` and report jq errors in the same way as the explicit input forms.
+
+### `assert_yaml` / `refute_yaml`
+
+Fail if the YAML input does not match every given expression (`assert_yaml`), or matches any given expression (`refute_yaml`).
+The syntax is `assert_yaml <yaml> [--slurp] <expression> [<expression> ...]`, with the same arguments for `refute_yaml`.
+Declare which implementation the tests use before calling these assertions, for example in `setup`:
+
+```bash
+setup() {
+  bats_require_yq kislyuk
+}
+
+@test 'YAML configuration' {
+  assert_yaml 'name: example' '.name == "example"'
+  refute_yaml 'name: example' '.name == "missing"'
+}
+```
+
+Use `bats_require_yq mikefarah` instead for mikefarah's implementation.
+There is no default implementation.
+The two expression languages differ; see the [mikefarah documentation](https://mikefarah.gitbook.io/yq/) and the [kislyuk documentation](https://kislyuk.github.io/yq/).
+Each expression is passed unchanged to the declared program with the original input, using its `-e` matching semantics.
+At least one expression is required, and evaluation stops at the first failed assertion or program error.
+Missing, unknown or mismatched declarations, missing programs, invalid input and expression errors fail both assertion directions with diagnostics.
+An exit status that can mean either a nonmatch or an error is checked by evaluating the same expression on the same input without `-e`.
+Warnings on stderr are kept separate from expression results.
+Failures show the original input, expression and result or error on stderr:
+
+```
+-- yaml does not match --
+expression : .n == 2
+yaml       : n: 1
+output     : false
+--
+```
+
+`--slurp` selects kislyuk's `--slurp` (collect documents into an array) or mikefarah's `eval-all` (evaluate across all documents).
+The expression still goes to that program unchanged:
+
+```bash
+bats_require_yq kislyuk
+assert_yaml $'n: 1\n---\nn: 2' --slurp 'length == 2'
+
+bats_require_yq mikefarah
+assert_yaml $'n: 1\n---\nn: 2' --slurp '[.] | length == 2'
+```
+
+### `assert_toml` / `refute_toml`
+
+Apply the same assertions to original TOML input with `assert_toml <toml> [--slurp] <expression> [<expression> ...]` or `refute_toml`.
+The declaration, expression handling and error behavior are the same as for YAML.
+Mikefarah yq reads TOML with its input-format option; kislyuk uses `tomlq` from its yq package.
+
+```bash
+bats_require_yq mikefarah
+assert_toml 'name = "example"' '.name == "example"'
+refute_toml 'name = "example"' '.name == "missing"'
+```
+
+### `assert_yaml_output` / `refute_yaml_output`
+
+Apply `assert_yaml` or `refute_yaml` to `$output` from the most recent Bats `run`.
+The syntax is `assert_yaml_output [--slurp] <expression> [<expression> ...]`, with the same arguments for `refute_yaml_output`.
+
+```bash
+bats_require_yq kislyuk
+run printf '%s\n' 'name: example'
+assert_yaml_output '.name == "example"'
+refute_yaml_output '.name == "missing"'
+```
+
+### `assert_toml_output` / `refute_toml_output`
+
+Apply `assert_toml` or `refute_toml` to `$output` from the most recent Bats `run`.
+The syntax is `assert_toml_output [--slurp] <expression> [<expression> ...]`, with the same arguments for `refute_toml_output`.
+
+```bash
+bats_require_yq mikefarah
+run printf '%s\n' 'name = "example"'
+assert_toml_output '.name == "example"'
+refute_toml_output '.name == "missing"'
+```
+
+All output forms use the declared implementation and report input or expression errors like the explicit input forms.
+Use `assert_success` separately to check the command's exit status.
 
 <!-- REFERENCES -->
 

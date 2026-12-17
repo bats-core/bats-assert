@@ -149,13 +149,18 @@ __batslib_json_check() {
         ;;
       *) title="jq failed (exit status $jq_status)" ;;
     esac
-    batslib_print_kv_single_or_multi 10 \
-      'expression' "$expression" \
-      'json' "$json" \
-      'output' "$result" \
-      | batslib_decorate "$title" \
-      | fail
+    __batslib_print_data_failure "$title" json "$json" "$expression" "$result"
     return 1
   done
   return 0
+}
+
+# Print an expression failure using the original input's format as its label.
+__batslib_print_data_failure() {
+  batslib_print_kv_single_or_multi 10 \
+    'expression' "$4" \
+    "$2" "$3" \
+    'output' "$5" \
+    | batslib_decorate "$1" \
+    | fail
 }
