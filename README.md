@@ -24,7 +24,9 @@ The most recent invocation of Bats' `run` function is used for testing assertion
 
 ## Install
 
-This project has one dependency, for output formatting: [`bats-support`][bats-support]
+This project requires [`bats-support`][bats-support] for output formatting.
+The JSON assertions additionally require [`jq`](https://jqlang.org/) on `PATH`.
+Loading the library and using other assertions do not require jq.
 
 Read the [shared documentation][bats-docs] to learn how to install and load both libraries.
 
@@ -41,6 +43,8 @@ This project provides the following functions:
  - [assert_regex](#assert_regex) / [refute_regex](#refute_regex) Assert a parameter does (or does not) match given pattern.
  - [assert_stderr](#assert_stderr) / [refute_stderr](#refute_stderr) Assert stderr does (or does not) contain given content.
  - [assert_stderr_line](#assert_stderr_line) / [refute_stderr_line](#refute_stderr_line) Assert a specific line of stderr does (or does not) contain given content.
+ - [assert_json](#assert_json) / [refute_json](#refute_json) Assert JSON matches every (or none of the) given jq expressions.
+ - [assert_json_output](#assert_json_output) / [refute_json_output](#refute_json_output) Apply JSON assertions to captured output.
 
 These commands are described in more detail below.
 
@@ -1026,6 +1030,87 @@ Similarly to `refute_stderr`, this function helps to verify that a command or fu
 It checks that the unexpected line does not appear in the stderr (default) or in a specific line of it.
 Matching can be literal (default), partial or regular expression.
 This function is the logical complement of `assert_stderr_line`.
+
+### `assert_json`
+
+Fail if the JSON input does not match every given jq expression.
+The syntax is `assert_json <json> [--slurp] <expression> [<expression> ...]`.
+JSON assertions require jq as their only additional dependency.
+
+```bash
+@test 'assert_json()' {
+  assert_json '{"name":"example","items":[1,2]}' \
+    '.name == "example"' '.items | length == 2'
+}
+```
+
+Each expression is evaluated independently with `jq -e` against the same input.
+Wrap an expression beginning with `-` in parentheses so jq treats it as a program.
+The last result determines whether an expression matches: `false`, `null` and no output are nonmatches; all other values, including `0` and `""`, match.
+Evaluation stops at the first failed expression.
+On failure, the expression, JSON input and jq output are displayed on stderr.
+
+```
+-- json does not match --
+expression : .n == 2
+json       : {"n":1}
+output     : false
+--
+```
+
+Multiline input or results use the library's multiline diagnostic format.
+Missing jq, invalid JSON, invalid expressions and jq runtime errors fail the assertion with an error diagnostic rather than counting as nonmatches.
+At least one expression is required.
+
+With `--slurp`, the entire input stream is collected into one array before evaluating each expression.
+An empty stream becomes an empty array.
+
+```bash
+assert_json $'{"n":1}\n{"n":2}' --slurp 'map(.n) == [1,2]'
+```
+
+### `refute_json`
+
+Fail if the JSON input matches any given jq expression.
+The syntax is `refute_json <json> [--slurp] <expression> [<expression> ...]`.
+Options, jq requirements and matching rules are the same as for `assert_json`.
+Every expression must produce a nonmatch for the refutation to succeed.
+A missing jq or a jq error fails the refutation too.
+
+```bash
+refute_json '{"name":"example"}' '.name == "missing"' '.deleted == true'
+```
+
+A matching expression produces a `json matches` diagnostic with the expression, JSON input and jq output.
+Evaluation stops at the first matching expression or error.
+
+### `assert_json_output`
+
+Apply `assert_json` to `$output` from the most recent Bats `run`.
+The syntax is `assert_json_output [--slurp] <expression> [<expression> ...]`.
+
+```bash
+@test 'assert_json_output()' {
+  run printf '%s\n' '{"name":"example"}'
+  assert_json_output '.name == "example"'
+}
+```
+
+This checks the captured output as JSON; use `assert_success` separately to check the command's exit status.
+
+### `refute_json_output`
+
+Apply `refute_json` to `$output` from the most recent Bats `run`.
+The syntax is `refute_json_output [--slurp] <expression> [<expression> ...]`.
+
+```bash
+@test 'refute_json_output()' {
+  run printf '%s\n' '{"name":"example"}'
+  refute_json_output '.name == "missing"'
+}
+```
+
+Both output forms accept `--slurp` and report jq errors in the same way as the explicit input forms.
 
 <!-- REFERENCES -->
 
