@@ -6,12 +6,16 @@
 # Usage: bats_require_yq <mikefarah|kislyuk>
 #
 # No implementation is selected automatically. Assertions check the program
-# on PATH when called, so loading the library requires neither yq nor jq.
+# when called, so loading the library requires neither yq nor jq.
+# BATSLIB_YQ and BATSLIB_TOMLQ name the programs to run instead of yq and
+# tomlq on PATH, for when the declared implementation is not the one on PATH.
 #
 # IO:
 #   STDERR - usage diagnostic, on failure
 # Globals:
 #   BATSLIB_YQ_IMPLEMENTATION - WRITE
+#   BATSLIB_YQ, BATSLIB_TOMLQ - READ by the assertions; the yq and tomlq
+#     programs to run, yq and tomlq on PATH when unset or empty
 # Returns:
 #   0 - if the declaration is valid
 #   1 - otherwise
@@ -190,7 +194,7 @@ __batslib_yq_check() (
 
 # Return the declared format reader on stdout, or an actionable diagnostic.
 __batslib_yq_program() {
-  local assertion="$1" format="$2" version program=yq
+  local assertion="$1" format="$2" version program="${BATSLIB_YQ:-yq}"
   case "${BATSLIB_YQ_IMPLEMENTATION-}" in
     mikefarah|kislyuk) ;;
     *)
@@ -199,24 +203,24 @@ __batslib_yq_program() {
       return 1
       ;;
   esac
-  if ! version=$(yq --version 2>/dev/null); then
-    printf '%s yq is required; install it and add yq to PATH\n' "$BATSLIB_YQ_IMPLEMENTATION" \
+  if ! version=$("$program" --version 2>/dev/null); then
+    printf '%s yq is required; install it and add yq to PATH, or set BATSLIB_YQ to the program\n' "$BATSLIB_YQ_IMPLEMENTATION" \
       | batslib_decorate "ERROR: $assertion" | fail
     return 1
   fi
   case "$BATSLIB_YQ_IMPLEMENTATION:$version" in
     mikefarah:*github.com/mikefarah/yq/*|kislyuk:'yq '[0-9]*) ;;
     *)
-      printf '%s\n' 'yq on PATH does not match the declaration; install the declared implementation or change bats_require_yq' \
+      printf '%s does not match the declaration; install the declared implementation or change bats_require_yq\n' "$program" \
         | batslib_decorate "ERROR: $assertion" | fail
       return 1
       ;;
   esac
 
   if [[ "$BATSLIB_YQ_IMPLEMENTATION" == kislyuk && "$format" == toml ]]; then
-    program=tomlq
-    if ! version=$(tomlq --version 2>/dev/null) || [[ "$version" != 'tomlq '[0-9]* ]]; then
-      printf '%s\n' 'kislyuk tomlq is required for TOML assertions; install kislyuk yq and add tomlq to PATH' \
+    program="${BATSLIB_TOMLQ:-tomlq}"
+    if ! version=$("$program" --version 2>/dev/null) || [[ "$version" != 'tomlq '[0-9]* ]]; then
+      printf '%s\n' 'kislyuk tomlq is required for TOML assertions; install kislyuk yq and add tomlq to PATH, or set BATSLIB_TOMLQ to the program' \
         | batslib_decorate "ERROR: $assertion" | fail
       return 1
     fi

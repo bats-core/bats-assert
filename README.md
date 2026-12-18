@@ -29,6 +29,7 @@ The JSON assertions additionally require [`jq`](https://jqlang.org/) on `PATH`.
 Loading the library does not require jq.
 YAML and TOML assertions require an explicitly declared [mikefarah yq](https://github.com/mikefarah/yq) or [kislyuk yq](https://github.com/kislyuk/yq) installation on `PATH`.
 The kislyuk implementation also requires jq, and uses `tomlq` for TOML.
+Both implementations install a program named `yq`; to use one that isn't the `yq` on `PATH`, set `BATSLIB_YQ` (and, for kislyuk TOML, `BATSLIB_TOMLQ`) to its program.
 
 Read the [shared documentation][bats-docs] to learn how to install and load both libraries.
 
@@ -1137,6 +1138,16 @@ setup() {
 
 Use `bats_require_yq mikefarah` instead for mikefarah's implementation.
 There is no default implementation.
+The assertions run `yq` from `PATH`, or the program `BATSLIB_YQ` names when it is set; kislyuk TOML assertions likewise run `tomlq`, or `BATSLIB_TOMLQ`.
+The declared implementation is checked against that program's version either way:
+
+```bash
+setup() {
+  bats_require_yq kislyuk
+  export BATSLIB_YQ="$HOME/.venv/yq/bin/yq" BATSLIB_TOMLQ="$HOME/.venv/yq/bin/tomlq"
+}
+```
+
 The two expression languages differ; see the [mikefarah documentation](https://mikefarah.gitbook.io/yq/) and the [kislyuk documentation](https://kislyuk.github.io/yq/).
 Each expression is passed unchanged to the declared program with the original input, using its `-e` matching semantics.
 At least one expression is required, and evaluation stops at the first failed assertion or program error.

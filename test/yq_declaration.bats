@@ -71,7 +71,7 @@ ERR_MSG
   assert_test_fail <<'ERR_MSG'
 
 -- ERROR: refute_toml --
-kislyuk tomlq is required for TOML assertions; install kislyuk yq and add tomlq to PATH
+kislyuk tomlq is required for TOML assertions; install kislyuk yq and add tomlq to PATH, or set BATSLIB_TOMLQ to the program
 --
 ERR_MSG
 }
