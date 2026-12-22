@@ -1,37 +1,30 @@
 name: Release
 on:
   push: { tags: "v[0-9]+.[0-9]+.[0-9]+*" }
+  # TODO workflow_dispatch:
+  # accepting version bump input and corresponding job that runs npm-version
 
 permissions: {}
 jobs:
+  test:
+    uses: bats-core/.github/.github/workflows/test.yml@v1
+    permissions: { contents: read, id-token: write, security-events: write }
+
   github:
+    needs: test
     permissions: { contents: write }
     runs-on: ubuntu-latest
     steps:
-      - uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with: { egress-policy: audit }
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       # TODO exit this job differently than success if release already exists
       - name: gh release create
         run: |
-          # shellcheck disable=SC2086
-          gh release view $tag || \
-            gh release create ${tag/*-*/"$tag" --prerelease} --generate-notes
+          gh release view "$tag" || \
+            gh release create "$tag" --generate-notes --prerelease="$pre"
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.BOT_TOKEN }}
           tag: ${{ github.ref_name }}
-
-  npm:
-    permissions: { id-token: write }
-    runs-on: ubuntu-latest
-    steps:
-      - uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
-        with: { egress-policy: audit }
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          registry-url: https://registry.npmjs.org
-      - run: npm ci
-      - run: npm publish --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          pre: ${{ contains(github.ref_name, '-') }}
