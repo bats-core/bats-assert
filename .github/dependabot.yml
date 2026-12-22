@@ -1,20 +1,16 @@
-version: 2
+# Please see the documentation for all configuration options:
+# https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 
+version: 2
 updates:
-  - package-ecosystem: "github-actions"
+  - package-ecosystem: github-actions
     directory: "/"
-    schedule:
-      interval: "weekly"
-    groups:
-      github-actions:
-        patterns:
-          - "*"
-  - package-ecosystem: "npm"
-    directories:
-      - "**/*"
-    schedule:
-      interval: "weekly"
-    groups:
-      npm:
-        patterns:
-          - "*"
+    schedule: { interval: weekly }
+    cooldown: { default-days: 15 }
+    groups: { github-actions: { patterns: ["*"] } }
+
+  - package-ecosystem: npm
+    directory: "/"
+    schedule: { interval: weekly }
+    cooldown: { default-days: 15 }
+    groups: { dev-dep: { dependency-type: development } }
