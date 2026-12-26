@@ -186,6 +186,19 @@ __check_is_valid_regex() { # <regex> <caller>
   fi
 }
 
+# Bats may omit empty lines from the array but keep them in the stream.
+# The first match is also the first occurrence of that exact line.
+__refute_mark_line() {
+  local -r stream="$1" matched="$2"
+  local -i row=0
+  local line
+  while IFS= read -r line; do
+    [[ $line == "$matched" ]] && break
+    (( ++row ))
+  done <<< "$stream"
+  printf '%s' "$stream" | batslib_prefix | batslib_mark '>' "$row"
+}
+
 __refute_stream_line() {
   local -r caller=${FUNCNAME[1]}
   local -i is_match_line=0
@@ -287,7 +300,7 @@ Did you mean to call \`refute_line\` or \`refute_stderr_line\`?" |
             if batslib_is_single_line "${may_be_multi[1]}"; then
               batslib_print_kv_single "$width" "${may_be_multi[@]}"
             else
-              may_be_multi[1]="$( printf '%s' "${may_be_multi[1]}" | batslib_prefix | batslib_mark '>' "$idx" )"
+              may_be_multi[1]="$( __refute_mark_line "${may_be_multi[1]}" "${stream_lines[$idx]}" )"
               batslib_print_kv_multi "${may_be_multi[@]}"
             fi
           } \
@@ -307,7 +320,7 @@ Did you mean to call \`refute_line\` or \`refute_stderr_line\`?" |
             if batslib_is_single_line "${may_be_multi[1]}"; then
               batslib_print_kv_single "$width" "${may_be_multi[@]}"
             else
-              may_be_multi[1]="$( printf '%s' "${may_be_multi[1]}" | batslib_prefix | batslib_mark '>' "$idx" )"
+              may_be_multi[1]="$( __refute_mark_line "${may_be_multi[1]}" "${stream_lines[$idx]}" )"
               batslib_print_kv_multi "${may_be_multi[@]}"
             fi
           } \
@@ -327,7 +340,7 @@ Did you mean to call \`refute_line\` or \`refute_stderr_line\`?" |
             if batslib_is_single_line "${may_be_multi[1]}"; then
               batslib_print_kv_single "$width" "${may_be_multi[@]}"
             else
-              may_be_multi[1]="$( printf '%s' "${may_be_multi[1]}" | batslib_prefix | batslib_mark '>' "$idx" )"
+              may_be_multi[1]="$( __refute_mark_line "${may_be_multi[1]}" "${stream_lines[$idx]}" )"
               batslib_print_kv_multi "${may_be_multi[@]}"
             fi
           } \

@@ -50,6 +50,45 @@ output (3 lines):
 ERR_MSG
 }
 
+@test 'refute_line() marks only the first match after an empty line' {
+  run printf 'first\n\ntarget\ntarget'
+  run refute_line target
+
+  local blank='  '
+  assert_test_fail <<ERR_MSG
+
+-- line should not be in output --
+line  : target
+index : 1
+output (4 lines):
+  first
+$blank
+> target
+  target
+--
+ERR_MSG
+}
+
+@test 'refute_line() counts empty lines in the index when run keeps them' {
+  bats_require_minimum_version 1.5.0
+  run --keep-empty-lines printf 'first\n\ntarget\nlast'
+  run refute_line target
+
+  local blank='  '
+  assert_test_fail <<ERR_MSG
+
+-- line should not be in output --
+line  : target
+index : 2
+output (4 lines):
+  first
+$blank
+> target
+  last
+--
+ERR_MSG
+}
+
 # Options
 @test 'refute_line() <unexpected>: performs literal matching by default' {
   run echo 'a'
@@ -110,6 +149,25 @@ output (3 lines):
   a
 > abc
   c
+--
+ERR_MSG
+}
+
+@test 'refute_line() --partial marks the full line after leading empty lines' {
+  run printf '\n\nleft target right\nlast'
+  run refute_line --partial target
+
+  local blank='  '
+  assert_test_fail <<ERR_MSG
+
+-- no line should contain substring --
+substring : target
+index     : 0
+output (4 lines):
+$blank
+$blank
+> left target right
+  last
 --
 ERR_MSG
 }

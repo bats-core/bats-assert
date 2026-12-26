@@ -183,6 +183,27 @@ stderr (3 lines):
 ERR_MSG
 }
 
+@test 'refute_stderr_line() --regexp marks the match after multiple empty lines' {
+  run --separate-stderr printf_err 'first\n\nsecond\n\ntarget 42\nlast'
+  run refute_stderr_line --regexp '^target [0-9]+$'
+
+  local blank='  '
+  assert_test_fail <<ERR_MSG
+
+-- no line should match the regular expression --
+regexp : ^target [0-9]+$
+index  : 2
+stderr (6 lines):
+  first
+$blank
+  second
+$blank
+> target 42
+  last
+--
+ERR_MSG
+}
+
 
 ###############################################################################
 # Matching single line: `-n' and `--index'
