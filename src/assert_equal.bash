@@ -23,7 +23,8 @@
 #   0 - if values equal
 #   1 - otherwise
 #
-# On failure, the expected and actual values are displayed.
+# Passing more than two arguments is an error.
+# On a failed comparison, the expected and actual values are displayed.
 #
 #   ```
 #   -- values do not equal --
@@ -32,7 +33,11 @@
 #   --
 #   ```
 assert_equal() {
-  if [[ $1 != "$2" ]]; then
+  if (( $# > 2 )); then
+    echo "expected 2 arguments, got $#" \
+    | batslib_decorate "ERROR: ${FUNCNAME[0]}" \
+    | fail
+  elif [[ $1 != "$2" ]]; then
     batslib_print_kv_single_or_multi 8 \
     'expected' "$2" \
     'actual'   "$1" \

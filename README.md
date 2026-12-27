@@ -110,6 +110,7 @@ expression : [ 1 -gt 0 ]
 ### `assert_equal`
 
 Fail if the two parameters, actual and expected value respectively, do not equal.
+Passing more than two arguments is an error.
 
 ```bash
 @test 'assert_equal()' {
@@ -132,6 +133,7 @@ If either value is longer than one line both are displayed in *multi-line* forma
 ### `assert_not_equal`
 
 Fail if the two parameters, actual and unexpected value respectively, are equal.
+Passing more than two arguments is an error.
 
 ```bash
 @test 'assert_not_equal()' {

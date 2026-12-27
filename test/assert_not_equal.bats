@@ -2,6 +2,17 @@
 
 load test_helper
 
+@test 'assert_not_equal() rejects extra arguments even when the comparison would pass' {
+  run assert_not_equal 'left' 'right' 'extra'
+
+  assert_test_fail <<'ERR_MSG'
+
+-- ERROR: assert_not_equal --
+expected 2 arguments, got 3
+--
+ERR_MSG
+}
+
 @test 'assert_not_equal() <actual> <unexpected>: returns 0 if <actual> does not equal <unexpected>' {
   run assert_not_equal foo bar
   assert_test_pass
