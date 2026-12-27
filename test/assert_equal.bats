@@ -2,6 +2,17 @@
 
 load test_helper
 
+@test 'assert_equal() rejects extra arguments even when the comparison would pass' {
+  run assert_equal 'same' 'same' 'extra'
+
+  assert_test_fail <<'ERR_MSG'
+
+-- ERROR: assert_equal --
+expected 2 arguments, got 3
+--
+ERR_MSG
+}
+
 @test 'assert_equal() <actual> <expected>: returns 0 if <actual> equals <expected>' {
   run assert_equal 'a' 'a'
   assert_test_pass
