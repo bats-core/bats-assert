@@ -177,8 +177,9 @@ __check_is_valid_regex() { # <regex> <caller>
   error=$([[ '' =~ $regex ]] 2>&1) # capture the detailed error message on Bash >=5.3
   if [[ $? == 2 ]]; then
     local err_msg="Invalid extended regular expression: \`$regex'"
-    if [[ $error =~ (invalid regular expression .*) ]]; then
-      err_msg="${BASH_REMATCH[1]}"
+    # Strip Bash's source location without depending on the diagnostic language.
+    if [[ $error == *': [[: '* ]]; then
+      err_msg=${error#*': [[: '}
     fi
     echo "$err_msg" \
     | batslib_decorate "ERROR: ${caller}" \

@@ -28,3 +28,25 @@ assert_test_fail() {
   test "${#lines[@]}" -eq "$num_lines"
   test "$output" == "$err_msg"
 }
+
+assert_test_invalid_regex() {
+  local -r assertion="$1" regex="$2"
+  local diagnostic expected_diagnostic regex_status=0
+
+  # Bash can localize both the error and the surrounding source location.
+  diagnostic=$([[ '' =~ $regex ]] 2>&1) || regex_status=$?
+  test "$regex_status" -eq 2
+  if [[ -n "$diagnostic" ]]; then
+    [[ $diagnostic =~ ^.*": [[: "(.*)$ ]]
+    expected_diagnostic="${BASH_REMATCH[1]}"
+  else
+    expected_diagnostic="Invalid extended regular expression: \`$regex'"
+  fi
+
+  assert_test_fail <<ERR_MSG
+
+-- ERROR: $assertion --
+$expected_diagnostic
+--
+ERR_MSG
+}
